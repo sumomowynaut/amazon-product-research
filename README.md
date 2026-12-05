@@ -1,6 +1,6 @@
 # Amazon 选品方法论
 
-> **这是一个 AI Agent Skill**
+> **这是一个 AI Agent Skill**，不是软件、不是脚本工具集。
 > 把它放进 AI 的 skill 目录，AI 就会在做选品调研时自动读取并遵循这套方法。
 
 Amazon 选品调研流程：市场判断 → 竞争分析 → 需求验证 → 经济性验证，最后出完整调研报告。
@@ -9,10 +9,10 @@ Amazon 选品调研流程：市场判断 → 竞争分析 → 需求验证 → �
 
 | 文件 | 写给谁看 | 作用 |
 |---|---|---|
-| `README.md` | 人 | 说明这是什么、怎么装、怎么用、包含什么 |
-| `SKILL.md` | AI | 真正被加载的方法论本体，含流程、判定门槛、MCP 调用清单、报告结构 |
+| [`README.md`](README.md) | 人 | 说明这是什么、怎么装、怎么用、包含什么 |
+| [`SKILL.md`](SKILL.md) | AI | 真正被加载的方法论本体，含流程、判定门槛、MCP 调用清单、报告结构 |
 
-装好之后你不会「运行」这个仓库，而是在对话里说一句"帮我分析一下这个类目"，AI 自己去读 `SKILL.md` 和 `references/`，按里面的步骤取数、算账、写报告。`scripts/` 是给 AI 调用的算账工具，你也可以手动跑。
+装好之后你不会「运行」这个仓库，而是在对话里说一句"帮我分析一下这个类目"，AI 自己去读 [`SKILL.md`](SKILL.md) 和 [`references/`](references/)，按里面的步骤取数、算账、写报告。[`scripts/`](scripts/) 是给 AI 调用的算账工具，你也可以手动跑。
 
 ## 这是什么
 
@@ -48,7 +48,7 @@ git clone https://github.com/sumomowynaut/amazon-product-research.git \
 
 ### 方式二：手动下载
 
-下载本仓库 ZIP，解压后把整个文件夹放到 skills 目录下，确保 `SKILL.md` 在文件夹根层。
+下载本仓库 ZIP，解压后把整个文件夹放到 skills 目录下，确保 [`SKILL.md`](SKILL.md) 在文件夹根层。
 
 ```
 <skills 目录>/
@@ -74,7 +74,7 @@ git clone https://github.com/sumomowynaut/amazon-product-research.git \
 帮我出一份完整的选品报告
 ```
 
-AI 会自动读取 SKILL.md，按四段式流程走，需要时调用 `scripts/` 里的脚本算账。
+AI 会自动读取 [`SKILL.md`](SKILL.md)，按四段式流程走，需要时调用 [`scripts/`](scripts/) 里的脚本算账。
 
 ## 项目简介
 
@@ -102,7 +102,7 @@ AI 会自动读取 SKILL.md，按四段式流程走，需要时调用 `scripts/`
 - ASIN 差评原文 → 只有卖家精灵 `asin_review_list`，缺了做不了 VOC
 - 真实类目树 → 只有卖家精灵，缺了分不清自建细分与真实节点
 
-没有这些服务也能用——把数据手工导出成 CSV/JSON，按 `references/mcp-calls.md` 的字段路径对应即可。
+没有这些服务也能用——把数据手工导出成 CSV/JSON，按 [`references/mcp-calls.md`](references/mcp-calls.md) 的字段路径对应即可。
 
 ## 快速开始
 
@@ -151,24 +151,35 @@ CSV 四列：`asin,price,fba,weight_g`。自动标出 FBA 占比 >25% 的 SKU。
 
 ## 目录
 
-```
-amazon-product-research/
-├── SKILL.md                        # 主方法论：20 个阶段
-├── references/
-│   ├── mcp-calls.md                # 哪个工具取哪个字段（精确到字段路径）
-│   ├── scoring.md                  # 五维评分 + 交叉分析
-│   ├── voc-analysis.md             # 差评按维度归类
-│   ├── competitor-matrix.md        # 竞品对比矩阵（价格 × 属性）
-│   ├── advertising.md              # 广告结构（类型比例 / 出价 / 否定词）
-│   ├── operations-risk.md          # 退货率 / 库存周转 / 专利检索
-│   ├── report-template.md          # 十一节报告模板
-│   └── report-checklist.md         # 交付前完整性检查表
-└── scripts/
-    ├── economics.py                # 零成本下限 / 工厂价上限 / 定价阶梯
-    ├── forecast.py                 # 12 个月财务预测（自带三项对账）
-    ├── seasonality.py              # 季节性指数（去趋势）
-    └── fba_bands.py                # FBA 费用按重量分档
-```
+**根目录**
+
+| 文件 | 说明 |
+|---|---|
+| [`SKILL.md`](SKILL.md) | 主方法论：四段式流程 + 20 个阶段，AI 加载的就是这个 |
+| [`README.md`](README.md) | 本文件 |
+| [`LICENSE`](LICENSE) | MIT 许可证 |
+
+**`references/` — 方法论细则**
+
+| 文件 | 说明 |
+|---|---|
+| [`references/mcp-calls.md`](references/mcp-calls.md) | 哪个工具取哪个字段（精确到字段路径） |
+| [`references/scoring.md`](references/scoring.md) | 五维评分 + 交叉分析 |
+| [`references/voc-analysis.md`](references/voc-analysis.md) | 差评按维度归类 |
+| [`references/competitor-matrix.md`](references/competitor-matrix.md) | 竞品对比矩阵（价格 × 属性） |
+| [`references/advertising.md`](references/advertising.md) | 广告结构（类型比例 / 出价 / 否定词） |
+| [`references/operations-risk.md`](references/operations-risk.md) | 退货率 / 库存周转 / 专利检索 |
+| [`references/report-template.md`](references/report-template.md) | 十一节报告模板 |
+| [`references/report-checklist.md`](references/report-checklist.md) | 交付前完整性检查表 |
+
+**`scripts/` — 算账脚本**
+
+| 脚本 | 说明 |
+|---|---|
+| [`scripts/economics.py`](scripts/economics.py) | 零成本下限 / 工厂价上限 / 定价阶梯 |
+| [`scripts/forecast.py`](scripts/forecast.py) | 12 个月财务预测（自带三项对账） |
+| [`scripts/seasonality.py`](scripts/seasonality.py) | 季节性指数（去趋势） |
+| [`scripts/fba_bands.py`](scripts/fba_bands.py) | FBA 费用按重量分档 |
 
 ## 核心方法
 
@@ -217,4 +228,4 @@ amazon-product-research/
 
 ## License
 
-MIT
+[MIT](LICENSE)
