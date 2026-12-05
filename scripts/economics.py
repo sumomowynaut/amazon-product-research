@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""零成本下限 / 工厂价上限 / 定价阶梯。
+
+用法：
+    python economics.py --price 64.99 --fba 4.63 --weight-g 190 \
+        --dims 9.9x9.1x3.9 --referral 0.20
+
+输出：在给定售价和实测 FBA 下，达到目标净利所需的最高工厂价，
+以及各价位对应的工厂价上限表。
+"""
+import argparse
+
+TARGET = 0.15
+FREIGHT_PER_KG = 2.20
+FREIGHT_BASE = 0.45
+PACK_PER_KG = 0.55
+PACK_BASE = 0.40
+STORAGE = 0.03
+PROMO = 0.02
+OTHER = 0.004 + 0.008 + 0.035 + 0.012
+FIXED = 0.40
+
+
+def billable_kg(weight_g, dims):
+    """FBA 按 max(实重, 体积重) 计费，体积重 = 长x宽x高/6000。"""
+    vol = (dims[0] * dims[1] * dims[2]) / 6000.0 if dims else 0.0
+    return max(weight_g / 1000.0, vol, 0.05)
+
+
+def variable_rate(ad, ret, referral):
+    return (referral + STORAGE + ad + PROMO + OTHER + ret * referral)
+
+
+def unit_cost(price, fba, freight, pack, purchase, ad, ret, referral, duty):
+    return (purchase + purchase * duty + pack + freight + price * referral + fba
+            + price * STORAGE + price * ad + price * PROMO
+            + ret * (price * referral + fba + freight * 2 + purchase * 0.5)
+            + FIXED + price * OTHER)
+
+
+def margin(price, fba, kg, purchase, ad, ret, referral, duty):
+    freight = FREIGHT_BASE + FREIGHT_PER_KG * kg
+    pack = PACK_BASE + PACK_PER_KG * kg
+    c = unit_cost(price, fba, freight, pack, purchase, ad, ret, referral, duty)
+    return (price - c) / price, price - c
+
+
+def max_purchase(price, fba, kg, ad, ret, referral, duty, target=TARGET):
+    lo, hi = 0.0, price
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if margin(price, fba, kg, mid, ad, ret, referral, duty)[0] >= target:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def zero_cost_floor(fba, kg, ad, ret, referral, target=TARGET):
+    freight = FREIGHT_BASE + FREIGHT_PER_KG * kg
+    pack = PACK_BASE + PACK_PER_KG * kg
+    # 退货时去程+回程都要运费
+    fixed = fba + freight + pack + FIXED + ret * (fba + freight * 2)
+    return fixed / (1 - target - variable_rate(ad, ret, referral))
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--price", type=float, required=True)
+    p.add_argument("--fba", type=float, required=True, help="实测 FBA 费用")
+    p.add_argument("--weight-g", type=float, required=True)
+    p.add_argument("--dims", default="", help="包装尺寸 长x宽x高，单位 cm")
+    p.add_argument("--referral", type=float, default=0.15,
+                   help="佣金率，珠宝用 0.20")
+    p.add_argument("--ad", type=float, required=True,
+                   help="广告占销售额比例：冷启动 0.25-0.28，成熟期 0.12-0.15")
+    p.add_argument("--ret", type=float, required=True,
+                   help="退货率，必须实测（类目需求报告 returnRatio），无数据用 0.08")
+    p.add_argument("--duty", type=float, default=0.10)
+    p.add_argument("--target", type=float, default=TARGET)
+    a = p.parse_args()
+
+    dims = [float(x) for x in a.dims.lower().split("x")] if a.dims else None
+    kg = billable_kg(a.weight_g, dims)
+
+    print(f"实重 {a.weight_g:.0f}g  体积重 "
+          f"{(dims[0]*dims[1]*dims[2]/6000 if dims else 0):.2f}kg  "
+          f"计费重 {kg:.2f}kg")
+    print(f"售价 ${a.price:.2f}  FBA ${a.fba:.2f}  佣金 {a.referral:.0%}  "
+          f"目标净利 {a.target:.0%}\n")
+
+    floor = zero_cost_floor(a.fba, kg, a.ad, a.ret, a.referral, a.target)
+    cap = max_purchase(a.price, a.fba, kg, a.ad, a.ret, a.referral, a.duty, a.target)
+    mg, net = margin(a.price, a.fba, kg, cap, a.ad, a.ret, a.referral, a.duty)
+
+    if floor > a.price * 3 or floor <= 0:
+        print(f"警告：零成本下限 ${floor:.2f} 异常，检查输入（广告/退货率过高会导致无解）")
+    print(f"零成本下限（工厂白送才成立的最低价）: ${floor:.2f}")
+    print(f"  -> 当前售价 ${a.price:.2f} "
+          f"{'过线' if a.price >= floor else '未过线，这个价位做不了'}")
+    if cap <= 0:
+        print(f"工厂价上限为负（${cap:.2f}）——这个价位无论采购多便宜都做不到目标净利")
+    else:
+        print(f"工厂价上限（{a.target:.0%} 净利下）: ${cap:.2f}  "
+              f"净利 ${net:.2f}  净利率 {mg:.1%}")
+
+    print("\n定价阶梯：")
+    print(f"{'售价':>9}{'工厂价上限':>12}{'占售价':>9}{'净利':>9}{'毛利':>8}")
+    base = a.price
+    for mult in (0.6, 0.75, 0.9, 1.0, 1.15, 1.35):
+        px = round(base * mult, 2)
+        c = max_purchase(px, a.fba, kg, a.ad, a.ret, a.referral, a.duty, a.target)
+        m, n = margin(px, a.fba, kg, c, a.ad, a.ret, a.referral, a.duty)
+        print(f"{px:>9.2f}{c:>12.2f}{c/px:>8.0%}{n:>9.2f}{m:>7.1%}")
+
+    print("\n提示：工厂价上限低于该品类合理制造成本 => 这个价位不成立。")
+
+
+if __name__ == "__main__":
+    main()
