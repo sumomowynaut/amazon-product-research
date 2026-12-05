@@ -45,7 +45,7 @@ def main():
               f"{f'{min(pct):.0%}-{max(pct):.0%}':>16}"
               f"{f'${min(pr):.0f}-{max(pr):.0f}':>16}")
 
-    print("\n红线：FBA 占售价 >25% 的 SKU：")
+    print("\n提示项：FBA 占售价 >25%（需结合毛利和目标净利判断）：")
     bad = [r for r in rows if r[4] > 0.25]
     if bad:
         for asin, price, fba, w, pct in sorted(bad, key=lambda x: -x[4]):
@@ -56,3 +56,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

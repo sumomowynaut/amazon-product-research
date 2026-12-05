@@ -5,12 +5,16 @@
     python seasonality.py data.csv
 
 CSV 两列：month,sales
-    month 形如 2024-01，sales 为月销量。
+    month 形如 2024-01，必须连续且不能重复；sales 为非负月销量。
+
+至少需要 24 个月才能计算完整季节指数；36 个月以上更适合判断重复季节性。
 
 输出对比"错误方法"和"去趋势方法"，并指出哪个方法可信。
 """
 import csv
+import math
 import sys
+from datetime import datetime
 
 
 def ma12(vals, i):
@@ -24,9 +28,29 @@ def ma12(vals, i):
 def load(path):
     rows = []
     with open(path, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            m = r["month"].strip()
-            rows.append((m, float(r["sales"])))
+        reader = csv.DictReader(f)
+        if not reader.fieldnames or not {"month", "sales"}.issubset(reader.fieldnames):
+            raise ValueError("CSV 必须包含 month,sales 两列")
+        for row_number, r in enumerate(reader, start=2):
+            m = (r.get("month") or "").strip()
+            try:
+                parsed = datetime.strptime(m, "%Y-%m")
+                sales = float(r["sales"])
+            except (TypeError, ValueError, KeyError) as exc:
+                raise ValueError(f"第 {row_number} 行的 month 或 sales 无效") from exc
+            if parsed.strftime("%Y-%m") != m:
+                raise ValueError(f"第 {row_number} 行 month 格式应为 YYYY-MM")
+            if not math.isfinite(sales) or sales < 0:
+                raise ValueError(f"第 {row_number} 行 sales 必须是有限的非负数")
+            month_index = parsed.year * 12 + parsed.month
+            rows.append((month_index, m, sales))
+    rows.sort(key=lambda item: item[0])
+    for previous, current in zip(rows, rows[1:]):
+        if current[0] == previous[0]:
+            raise ValueError(f"月份重复：{current[1]}")
+        if current[0] != previous[0] + 1:
+            raise ValueError(f"月份不连续：{previous[1]} 后缺少月份")
+    rows = [(month, sales) for _, month, sales in rows]
     return rows
 
 
@@ -34,13 +58,22 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return
-    rows = load(sys.argv[1])
+    try:
+        rows = load(sys.argv[1])
+    except (OSError, csv.Error, ValueError) as exc:
+        sys.exit(f"无法读取季节性数据：{exc}")
+    if not rows:
+        sys.exit("CSV 中没有数据")
     months = [r[0] for r in rows]
     vals = [r[1] for r in rows]
     n = len(vals)
     print(f"{n} 个月：{months[0]} 至 {months[-1]}")
     if n < 24:
-        print("警告：少于 24 个月，去趋势结果不可靠")
+        sys.exit("至少需要 24 个连续月份，才能计算完整的 12 个月季节指数")
+    if n < 36:
+        print("警告：少于 36 个月，每个季节月份的去趋势样本较少")
+    if sum(vals) <= 0:
+        sys.exit("销量总和必须大于 0")
 
     # 方法一（错误）：当月均值 / 全期均值
     by_m = {}
@@ -53,9 +86,13 @@ def main():
     ratios = {}
     for i, (m, v) in enumerate(rows):
         base = ma12(vals, i)
-        if base:
+        if base is not None and base > 0:
             ratios.setdefault(int(m[5:7]), []).append(v / base)
     right = {mo: sum(rs) / len(rs) for mo, rs in ratios.items()}
+    if set(right) != set(range(1, 13)):
+        sys.exit("部分月份没有有效的去趋势样本，无法比较全年季节性")
+    avg_index = sum(right.values()) / 12
+    right = {mo: value / avg_index for mo, value in right.items()}
 
     print(f"\n{'月':>4}{'错误方法':>10}{'去趋势':>10}{'差':>8}")
     for mo in range(1, 13):
@@ -75,3 +112,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

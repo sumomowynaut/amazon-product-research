@@ -13,6 +13,7 @@
 | 类目节点 + 规模 + 趋势 | `xydc-mcp__search_market_insight_categories` | `query`, `cycleFilter` |
 | 类目下商品 Top N | `xydc-mcp__search_products` | `filters.categoryIds`, `pageSize` |
 | 单 ASIN 的 FBA / 重量 / 文案 | `xydc-mcp__get_asin_info` | `asins[]` |
+| 类目级候选关键词 | `xydc-mcp__find_keyword_opportunities` | `country`, `filters.categoryIds`, `cycleFilter` |
 | 相关关键词 + CPC + 转化率 | `xydc-mcp__find_related_keywords` | `keyword`, `cycleFilter` |
 | ABA 官方周报 | `tool4seller-mcp__query_aba_search_terms` | `mode=EXACT`, `searchTerms[]` |
 | 真实类目树 | `sellersprite-mcp__category_stats_list` | `departmentKeyword` |
@@ -66,7 +67,7 @@ search_products(
     country="US",
     filters={"categoryIds": ["<categoryId>"]},
     cycleFilter={"period": "last30days"},
-    page=1, pageSize=50,     # 翻 3 页 = 150 个，通常覆盖 90%+ 销量
+    page=1, pageSize=50,     # 可先取 50 个；后续按实际样本覆盖率决定是否翻页
 )
 ```
 
@@ -124,6 +125,24 @@ def parse_cm(d):                      # "10.1 x 8.7 x 2.0 cm"
 
 ## 4. 关键词（需求端）
 
+### 4.1 类目级发现（适用时）
+
+部分西柚 MCP 版本提供 `find_keyword_opportunities`，可按类目和指标从关键词库发现候选词，不需要先提供种子词：
+
+```python
+find_keyword_opportunities(
+    country="US",
+    cycleFilter={"cycle": "weekly"},
+    filters={"categoryIds": ["<categoryId>"]},
+    orders=[{"field": "weeklySearchVolume", "direction": "desc"}],
+    page=1, pageSize=50,
+)
+```
+
+若当前服务没有此工具，使用用户提供的种子词或手工导出的关键词表，再调用相关词扩展。不要把需要显式传入 `searchTerms[]` 的 ABA 查询接口写成全站词库枚举接口。
+
+### 4.2 种子词扩展
+
 ```python
 find_related_keywords(
     keyword="<主词>", country="US",
@@ -151,7 +170,7 @@ find_related_keywords(
 
 ---
 
-## 5. ABA 官方口径（交叉验证用）
+## 5. ABA 官方口径（已知词交叉验证）
 
 ```python
 query_aba_search_terms(
@@ -219,3 +238,4 @@ category_stats_list(
 **限流**：连续调用同一服务建议间隔 ≥2.5 秒，否则容易 429。批量取 ASIN 详情时一次传 20 个，别一个个调。
 
 **落盘**：每一步的原始返回都存成 JSON（`raw/` 目录），后面所有计算都从 JSON 重算，方便校验和复现。
+

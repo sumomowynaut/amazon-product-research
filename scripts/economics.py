@@ -3,12 +3,13 @@
 
 用法：
     python economics.py --price 64.99 --fba 4.63 --weight-g 190 \
-        --dims 9.9x9.1x3.9 --referral 0.20
+        --dims 9.9x9.1x3.9 --referral 0.20 --ret 0.04 --ad 0.10
 
 输出：在给定售价和实测 FBA 下，达到目标净利所需的最高工厂价，
 以及各价位对应的工厂价上限表。
 """
 import argparse
+import math
 
 TARGET = 0.15
 FREIGHT_PER_KG = 2.20
@@ -61,7 +62,10 @@ def zero_cost_floor(fba, kg, ad, ret, referral, target=TARGET):
     pack = PACK_BASE + PACK_PER_KG * kg
     # 退货时去程+回程都要运费
     fixed = fba + freight + pack + FIXED + ret * (fba + freight * 2)
-    return fixed / (1 - target - variable_rate(ad, ret, referral))
+    denominator = 1 - target - variable_rate(ad, ret, referral)
+    if denominator <= 0:
+        return None
+    return fixed / denominator
 
 
 def main():
@@ -80,7 +84,21 @@ def main():
     p.add_argument("--target", type=float, default=TARGET)
     a = p.parse_args()
 
-    dims = [float(x) for x in a.dims.lower().split("x")] if a.dims else None
+    numeric_values = (a.price, a.fba, a.weight_g, a.referral, a.ad, a.ret, a.duty, a.target)
+    if not all(math.isfinite(value) for value in numeric_values):
+        p.error("所有数值参数都必须是有限数字")
+    if a.price <= 0 or a.fba < 0 or a.weight_g <= 0:
+        p.error("price、weight-g 必须大于 0，fba 不能为负")
+    if not 0 <= a.ret <= 1 or not 0 <= a.referral <= 1:
+        p.error("ret 和 referral 必须在 0 到 1 之间")
+    if a.ad < 0 or a.duty < 0 or not 0 <= a.target < 1:
+        p.error("ad、duty 不能为负；target 必须在 0 到 1 之间")
+    try:
+        dims = [float(x) for x in a.dims.lower().split("x")] if a.dims else None
+    except ValueError:
+        p.error("dims 格式应为 长x宽x高，例如 9.9x9.1x3.9")
+    if dims and (len(dims) != 3 or any(not math.isfinite(x) or x <= 0 for x in dims)):
+        p.error("dims 必须是三个大于 0 的尺寸")
     kg = billable_kg(a.weight_g, dims)
 
     print(f"实重 {a.weight_g:.0f}g  体积重 "
@@ -93,11 +111,14 @@ def main():
     cap = max_purchase(a.price, a.fba, kg, a.ad, a.ret, a.referral, a.duty, a.target)
     mg, net = margin(a.price, a.fba, kg, cap, a.ad, a.ret, a.referral, a.duty)
 
-    if floor > a.price * 3 or floor <= 0:
-        print(f"警告：零成本下限 ${floor:.2f} 异常，检查输入（广告/退货率过高会导致无解）")
-    print(f"零成本下限（工厂白送才成立的最低价）: ${floor:.2f}")
-    print(f"  -> 当前售价 ${a.price:.2f} "
-          f"{'过线' if a.price >= floor else '未过线，这个价位做不了'}")
+    if floor is None:
+        print("零成本下限：无有限解（目标净利与变动费用率已耗尽销售额）")
+    else:
+        if floor > a.price * 3 or floor <= 0:
+            print(f"警告：零成本下限 ${floor:.2f} 异常，检查输入")
+        print(f"零成本下限（工厂白送才成立的最低价）: ${floor:.2f}")
+        print(f"  -> 当前售价 ${a.price:.2f} "
+              f"{'过线' if a.price >= floor else '未过线，这个价位做不了'}")
     if cap <= 0:
         print(f"工厂价上限为负（${cap:.2f}）——这个价位无论采购多便宜都做不到目标净利")
     else:
@@ -105,7 +126,7 @@ def main():
               f"净利 ${net:.2f}  净利率 {mg:.1%}")
 
     print("\n定价阶梯：")
-    print(f"{'售价':>9}{'工厂价上限':>12}{'占售价':>9}{'净利':>9}{'毛利':>8}")
+    print(f"{'售价':>9}{'工厂价上限':>12}{'占售价':>9}{'净利':>9}{'净利率':>8}")
     base = a.price
     for mult in (0.6, 0.75, 0.9, 1.0, 1.15, 1.35):
         px = round(base * mult, 2)
@@ -118,3 +139,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

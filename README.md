@@ -1,40 +1,55 @@
-# Amazon 选品skill
+# Amazon 美国站选品调研 Skill
 
-Amazon 选品skill流程：找品 → 筛品 → 验品 → 定品，最后交付一个具体 SKU。
+这是一套面向 Amazon 美国站卖家的选品调研流程，帮助从候选发现、筛选和验证，收敛到一个有数据依据的建议商品规格与目标价格。它回答「下一步值得做哪个品」，而不只描述类目现状。
 
-回答的是「我该卖什么」，不是「这个类目长什么样」。
+仓库包含 Agent 指令（`SKILL.md`）、取数和分析参考（`references/`）及 4 个本地计算脚本（`scripts/`）。在线取数依赖另行配置的 MCP 服务；本仓库不包含数据服务、账户凭证或供应商报价。没有 MCP 时，可导入手工整理的等价数据。
 
-把本目录放进 AI 客户端的 skill 目录（如 `~/.agents/skills/`、`~/.claude/skills/`），之后直接问，如"帮我选个品"即可。
+安装到支持 Agent Skills 的客户端后，客户端会把 Skill 的名称和描述提供给 Agent；Agent 根据请求决定是否加载完整指令。需要明确调用时，可在请求中写「使用 amazon-product-research skill」。
+
+### 安装
+
+将整个仓库放入客户端的 Skill 目录，保持 `SKILL.md`、`references/` 和 `scripts/` 同级：
+
+```bash
+# Codex 用户级 Skill
+git clone https://github.com/sumomowynaut/amazon-product-research.git ~/.agents/skills/amazon-product-research
+
+# Claude Code 用户级 Skill
+git clone https://github.com/sumomowynaut/amazon-product-research.git ~/.claude/skills/amazon-product-research
+```
+
+其他客户端请使用其支持的 Agent Skills 目录。MCP 服务需在客户端中另行配置。
 
 ## 项目简介
 
-基于 **西柚（xydc-mcp）**、**Tool4Seller**、**卖家精灵（sellersprite-mcp）** 三个 MCP 服务，配套 4 个本地算账脚本，覆盖选品全流程。
+Skill 按「找品 → 筛品 → 验品 → 定品」推进，收敛到一个有数据依据的建议商品方案。交付报告可包含候选来源、市场与竞争数据、VOC、合规和利润边界，以及 12 个月财务情景、广告和库存建议。
 
-| 步骤 | 回答什么 | 能力 |
+| 步骤 | 目标 | 主要工作 |
 |---|---|---|
-| **找品** | 候选从哪来 | 产业带反推、关键词反推、类目池扫描，产出 10–50 个候选 |
-| **筛品** | 哪个值得深看 | 硬门槛过滤、价值密度排序、产业带匹配、五维评分，砍到 3–5 个 |
-| **验品** | 这个品能不能打 | 市场容量、34 个月趋势、季节性去趋势、CR3/5/10、评论墙、价格带、新品进入性、竞品矩阵、ABA 关键词、VOC 差评归类、合规、实测 FBA、零成本下限、工厂价上限、退货率 |
-| **定品** | 具体做什么规格、什么价 | 锁定规格 / 价格 / 差异点，落到一个可下单的 SKU |
-| **交付** | 怎么执行 | 报告、12 个月预测、广告结构、库存补货、专利检索 |
+| **找品** | 建立候选池 | 从用户提供的产业带信息、种子词或类目范围出发发现候选；供应链能力需用户提供或后续核实 |
+| **筛品** | 选出值得验证的候选 | 初筛门槛、价值密度、产业带匹配和五维排序 |
+| **验品** | 判断候选是否成立 | 市场、竞争、ABA 需求、VOC、合规、实测 FBA 和利润边界 |
+| **定品** | 形成商品方案 | 建议节点、规格、售价、差异点和工厂价上限；报价、样品和下单仍需另行确认 |
 
-## 依赖的 MCP 服务
+## 推荐的数据源
 
 | 服务 | 提供什么 | 关键工具 |
 |---|---|---|
-| **西柚** `xydc-mcp` | 类目规模与趋势、商品明细、**单 ASIN 实测 FBA 与重量**、相关关键词 | `search_market_insight_categories`<br>`search_products`<br>`get_asin_info`<br>`find_related_keywords`<br>`get_asin_keywords` |
+| **西柚** `xydc-mcp` | 类目规模与趋势、商品明细、**单 ASIN 实测 FBA 与重量**、类目关键词机会和相关词 | `search_market_insight_categories`<br>`search_products`<br>`get_asin_info`<br>`find_keyword_opportunities`<br>`find_related_keywords`<br>`get_asin_keywords` |
 | **Tool4Seller** | Amazon Brand Analytics 官方周报 | `query_aba_search_terms` |
 | **卖家精灵** `sellersprite-mcp` | 真实类目树、类目需求报告（退货率）、**ASIN 差评** | `category_stats_list`<br>`category_demand_report`<br>`asin_review_list` |
 
-**不可替代的三项**：
+关键判断需要以下数据能力：
 
-- 逐 ASIN 的 `fbaFee` + 包装重量 → 只有西柚 `get_asin_info`，缺了利润全是估算
-- ASIN 差评原文 → 只有卖家精灵 `asin_review_list`，缺了做不了 VOC
-- 真实类目树 → 只有卖家精灵，缺了分不清自建细分与真实节点
+- 单 ASIN 的 FBA 费用、包装重量和尺寸，用于成本测算
+- ABA 搜索词及周度趋势，用于需求验证
+- ASIN 差评和真实类目路径，用于 VOC 与节点核对
 
-没有这些服务也能用——把数据手工导出成 CSV/JSON，按 [`references/mcp-calls.md`](references/mcp-calls.md) 的字段路径对应即可。
+表中工具是当前推荐配置，不代表只有这些服务能提供相应数据。其他来源提供等价字段时也可使用；缺少关键数据时，应在报告中标出缺项和结论影响。没有 MCP 时，可按 [`references/mcp-calls.md`](references/mcp-calls.md) 整理手工导出的 CSV/JSON。
 
 ## 快速开始
+
+以下价格、费用、退货率和销量都是演示输入；正式分析请替换为对应站点和商品的实测数据或明确标注的假设。
 
 ### 1. 算一个 SKU 能不能做
 
@@ -51,17 +66,18 @@ python scripts/economics.py \
 
 含义：**工厂价必须谈到 $19.18 以下**，否则 $64.99 这个价位做不到 15% 净利。
 
-### 2. 做 12 个月预测
+### 2. 做 12 个月财务情景测算
 
 ```bash
 python scripts/forecast.py \
   --price 64.99 --purchase 16 --fba 4.63 --referral 0.20 --weight-g 190 \
+  --dims 9.9x9.1x3.9 --ret 0.04 \
   --units 25,30,35,60,70,80,100,110,115,130,120,125 \
   --ad-rate 0.28,0.25,0.22,0.20,0.19,0.18,0.17,0.16,0.15,0.14,0.14,0.13 \
   --one-off 3000
 ```
 
-脚本自动做三项对账，任何一项不过就报错退出。
+`units` 和 `ad-rate` 是输入假设；脚本计算相应的现金流与回本月份，不会自动预测销量。退货率应使用实测值，缺数据时需显式填入报告采用的假设。脚本校验年度收入、广告费和净贡献汇总；12 个月内未回本会如实显示，不会当成算术错误。
 
 ### 3. 算季节性
 
@@ -69,7 +85,7 @@ python scripts/forecast.py \
 python scripts/seasonality.py monthly-sales.csv
 ```
 
-CSV 两列：`month,sales`，month 形如 `2024-01`。脚本同时输出去趋势和未去趋势两种结果，结论不同会警告。
+CSV 两列：`month,sales`，month 形如 `2024-01`，月份必须连续且不可重复。至少提供 24 个月，36 个月以上更适合判断重复季节性。脚本同时输出未去趋势和去趋势结果。
 
 ### 4. FBA 费用分档
 
@@ -77,7 +93,7 @@ CSV 两列：`month,sales`，month 形如 `2024-01`。脚本同时输出去趋�
 python scripts/fba_bands.py items.csv
 ```
 
-CSV 四列：`asin,price,fba,weight_g`。自动标出 FBA 占比 >25% 的 SKU。
+CSV 四列：`asin,price,fba,weight_g`。会提示 FBA 占售价 >25% 的 SKU，作为复核信号；不代表自动淘汰。
 
 ## 目录
 
@@ -107,7 +123,7 @@ CSV 四列：`asin,price,fba,weight_g`。自动标出 FBA 占比 >25% 的 SKU。
 | 脚本 | 说明 |
 |---|---|
 | [`scripts/economics.py`](scripts/economics.py) | 零成本下限 / 工厂价上限 / 定价阶梯 |
-| [`scripts/forecast.py`](scripts/forecast.py) | 12 个月财务预测（自带三项对账） |
+| [`scripts/forecast.py`](scripts/forecast.py) | 给定销量与广告率后的 12 个月现金流情景测算 |
 | [`scripts/seasonality.py`](scripts/seasonality.py) | 季节性指数（去趋势） |
 | [`scripts/fba_bands.py`](scripts/fba_bands.py) | FBA 费用按重量分档 |
 
@@ -134,11 +150,11 @@ CSV 四列：`asin,price,fba,weight_g`。自动标出 FBA 占比 >25% 的 SKU。
 | $50–100/kg | 50% |
 | $100–300/kg | 67% |
 
-同样卖 $16：70g 手链（$241/kg）过线，1.8kg 收纳盒（$9/kg）差 $6.8。密度差 26 倍，结论就反过来。
+分档和案例来自饰品样本，用于说明物流重量会改变利润；它们不是所有类目的通用淘汰线。实际判断应结合包装尺寸、实测 FBA 费用和工厂报价复算。
 
 ### 季节性必须去趋势
 
-增长期品类用「当月均值÷全期均值」会算出错误的季节形状，导致备货错位两个月。用 12 个月中心移动平均。
+增长期品类直接用「当月均值÷全期均值」会把长期增长混入季节指数。`seasonality.py` 用 12 个月中心移动平均去趋势，并要求连续月份数据。
 
 ### 财务表只能有一个成本基准
 
@@ -148,14 +164,18 @@ CSV 四列：`asin,price,fba,weight_g`。自动标出 FBA 占比 >25% 的 SKU。
 
 **适合**：单类目深度调研、判断某个品能不能做、给投资决策做依据
 
-**不适合**：多类目海选、Listing 撰写、广告投放优化、供应链谈判
+**不适合**：无边界的全市场扫描、Listing 撰写、广告账户操作、代发询价、供应链谈判和采购下单。报告可附用户自行核实供应链的问题清单；候选扫描需要给出产业带、关键词或类目范围，没有依据时不把点子写成已验证机会。
 
 ## 已知局限
 
 - 经验阈值（如价值密度分档）来自饰品品类实测，其他品类需验证
+- 硬门槛和五维评分属于初筛启发值，应按站点、类目和样本覆盖率校准
+- 财务脚本只计算给定销量、广告率和成本假设下的情景，不预测市场需求
+- T0–T3 文案分档和专利清单是初步筛查材料，不替代当地合规审查或法律意见
 - 退货率需要类目需求报告支持，深层细分节点可能无数据
 - 专利检索只提供检查清单，不代替专业法律意见
 
 ## License
 
 [MIT](LICENSE)
+
