@@ -1,6 +1,80 @@
 # Amazon 选品方法论
 
+> **这是一个 AI Agent Skill**，不是软件、不是脚本工具集。
+> 把它放进 AI 的 skill 目录，AI 就会在做选品调研时自动读取并遵循这套方法。
+
 Amazon 选品调研流程：市场判断 → 竞争分析 → 需求验证 → 经济性验证，最后出完整调研报告。
+
+## 两个文件，两个读者
+
+| 文件 | 写给谁看 | 作用 |
+|---|---|---|
+| `README.md` | 人 | 说明这是什么、怎么装、怎么用、包含什么 |
+| `SKILL.md` | AI | 真正被加载的方法论本体，含流程、判定门槛、MCP 调用清单、报告结构 |
+
+装好之后你不会「运行」这个仓库，而是在对话里说一句"帮我分析一下这个类目"，AI 自己去读 `SKILL.md` 和 `references/`，按里面的步骤取数、算账、写报告。`scripts/` 是给 AI 调用的算账工具，你也可以手动跑。
+
+## 这是什么
+
+一个 **skill** 就是一份写给 AI 看的指令文档（Markdown）。AI（Codex / Claude Code / Cursor 等支持 Skills 格式的客户端）读到它之后，就会按里面的流程、公式、检查清单来做事，不需要你每次重复交代。
+
+放进目录 → AI 自动识别 → 你说"帮我看看这个类目"，它就按这套方法跑。
+
+**和普通脚本的区别**：
+
+| | 普通脚本 | 这个 skill |
+|---|---|---|
+| 怎么用 | 命令行调参数 | 自然语言对话 |
+| 谁执行 | 你自己敲命令 | AI 按文档流程执行 |
+| 包含什么 | 只有代码 | 方法论 + 4 个辅助脚本 + 8 份参考文档 |
+
+## 怎么装
+
+### 方式一：clone 到 skill 目录
+
+```bash
+# Codex
+git clone https://github.com/sumomowynaut/amazon-product-research.git \
+  ~/.agents/skills/amazon-product-research
+
+# Claude Code
+git clone https://github.com/sumomowynaut/amazon-product-research.git \
+  ~/.claude/skills/amazon-product-research
+
+# Cursor / 其他支持 Skills 的客户端
+git clone https://github.com/sumomowynaut/amazon-product-research.git \
+  <你的 skills 目录>/amazon-product-research
+```
+
+### 方式二：手动下载
+
+下载本仓库 ZIP，解压后把整个文件夹放到 skills 目录下，确保 `SKILL.md` 在文件夹根层。
+
+```
+<skills 目录>/
+└── amazon-product-research/
+    ├── SKILL.md          ← 必须有，AI 靠这个识别
+    ├── references/
+    └── scripts/
+```
+
+### 装完怎么用
+
+直接在对话里问，不用记命令：
+
+```
+帮我分析一下铜手链这个类目，美国站
+```
+
+```
+这个品能不能做？我算下来工厂价要 $25
+```
+
+```
+帮我出一份完整的选品报告
+```
+
+AI 会自动读取 SKILL.md，按四段式流程走，需要时调用 `scripts/` 里的脚本算账。
 
 ## 项目简介
 
@@ -13,13 +87,6 @@ Amazon 选品调研流程：市场判断 → 竞争分析 → 需求验证 → �
 | **需求验证** | ABA 关键词排序、趋势方向、VOC 差评维度归类 |
 | **经济性验证** | 零成本下限、工厂价上限、定价阶梯、12 个月预测与回本 |
 | **落地执行** | 合规分档、广告结构、库存补货、专利检索清单 |
-
-## 安装
-
-```bash
-git clone https://github.com/sumomowynaut/amazon-product-research.git \
-  ~/.agents/skills/amazon-product-research
-```
 
 ## 依赖的 MCP 服务
 
