@@ -1,14 +1,55 @@
 ---
 name: amazon-product-research
-description: Amazon 选品方法论：从类目筛选到出完整调研报告的全流程。用真实数据（类目规模、逐 ASIN 的 FBA 费用与重量、ABA 搜索词、新品进入率）做全流程分析（8 个阶段 / 11 节报告），并用「零成本下限」和「工厂价上限」两个硬测算判定能不能做、该卖多少钱。适用于"这个类目能不能做""帮我出一份选品报告""分析一下这个市场"等请求。不用于多类目海选、Listing 撰写、广告投放优化。
+description: Amazon 选品调研方法论。按「市场判断 → 竞争分析 → 需求验证 → 经济性验证」四段式推进，输出可直接决策的完整调研报告。核心是逐 ASIN 实测 FBA 费用与包装重量，算出「零成本下限」和「工厂价上限」两个硬指标——前者判断这个价位能不能活，后者是拿去和工厂谈的价格天花板。适用场景：用户问"这个类目能不能做""帮我分析一下这个市场""值不值得进入""该定多少钱""帮我出一份选品报告""这个品能做吗"。不适用于：多类目海选比价、Listing 文案撰写、广告投放优化、供应链谈判。
 metadata:
-  version: 1.0.0
+  version: 1.1.0
+  author: sumomowynaut
+  category: ecommerce
+  tags: [amazon, product-research, market-analysis, fba, profit-analysis]
   requires:
-    data: ["类目与商品库", "ABA 搜索词", "类目结构（可选）"]
-  outputs: ["markdown"]
+    mcp:
+      - name: xydc-mcp
+        purpose: 类目规模与趋势、商品明细、单 ASIN 实测 FBA 与重量、相关关键词
+      - name: tool4seller-mcp
+        purpose: Amazon Brand Analytics 官方周报
+      - name: sellersprite-mcp
+        purpose: 真实类目树、类目需求报告（退货率）、ASIN 差评
+  outputs: ["markdown", "charts"]
+  references:
+    - references/mcp-calls.md
+    - references/scoring.md
+    - references/voc-analysis.md
+    - references/competitor-matrix.md
+    - references/advertising.md
+    - references/operations-risk.md
+    - references/report-template.md
+    - references/report-checklist.md
+  scripts:
+    - scripts/economics.py
+    - scripts/forecast.py
+    - scripts/seasonality.py
+    - scripts/fba_bands.py
 ---
 
 # Amazon 选品方法论
+
+## 何时使用
+
+**触发**：用户想判断某个类目/产品值不值得做，或要一份能拿去做决策的市场调研报告。
+
+典型问法：
+- "这个类目能不能做"、"XX 品类怎么样"
+- "帮我分析一下这个市场"、"值不值得进入"
+- "该定多少钱"、"能赚多少"
+- "帮我出一份选品报告"
+
+**不触发**：
+- 多类目海选比价 → 用类目筛选类 skill
+- Listing 文案撰写 → 用 listing 类 skill
+- 广告投放优化 → 用广告类 skill
+- 供应链谈判、采购下单 → 超出分析范畴
+
+**需要的前置数据**：至少能拿到类目规模、商品明细、单 ASIN 的 FBA 费用与重量。缺了 `get_asin_info` 这类逐 ASIN 实测接口，利润测算只能给估算，结论要打折扣。
 
 ## 快速参考
 
