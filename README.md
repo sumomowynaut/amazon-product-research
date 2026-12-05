@@ -1,10 +1,10 @@
-# Amazon 选品方法论
+# Amazon 选品skill
 
-Amazon 选品流程：找品 → 筛品 → 验品 → 定品，最后交付一个具体 SKU。
+Amazon 选品skill流程：找品 → 筛品 → 验品 → 定品，最后交付一个具体 SKU。
 
 回答的是「我该卖什么」，不是「这个类目长什么样」。
 
-把本目录放进 AI 客户端的 skill 目录（如 `~/.agents/skills/`、`~/.claude/skills/`），之后直接问"帮我选个品"即可。
+把本目录放进 AI 客户端的 skill 目录（如 `~/.agents/skills/`、`~/.claude/skills/`），之后直接问，如"帮我选个品"即可。
 
 ## 项目简介
 
