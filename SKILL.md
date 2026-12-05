@@ -1,51 +1,18 @@
 ---
 name: amazon-product-research
-description: Amazon 美国站选品调研 skill（AI Agent Skill，放进 skill 目录即可被 AI 加载使用）。按「市场判断 → 竞争分析 → 需求验证 → 经济性验证」四段式推进，每段都有通过条件和不通过时的替代动作，最终产出可直接决策的市场调研报告。数据来自西柚、Tool4Seller、卖家精灵三个 MCP：类目规模与 34 个月趋势、品牌/商品集中度与新品占比、ABA 搜索词、逐 ASIN 实测 FBA 与包装重量、差评原文。据此算价值密度、定价阶梯、零成本下限与工厂价上限，并给出 12 个月现金流与回本月份。适用场景：用户问"这个类目能不能做""帮我分析一下这个市场""值不值得进入""该定多少钱""能赚多少""帮我出一份选品报告""这个品能做吗"。不适用于：多类目海选比价、Listing 文案撰写、广告投放优化、供应链谈判。
+description: Amazon 美国站选品调研方法论。按「市场判断 → 竞争分析 → 需求验证 → 经济性验证」四段式推进，每段都有通过条件和不通过时的替代动作，最终产出可直接决策的市场调研报告。数据来自西柚、Tool4Seller、卖家精灵三个 MCP：类目规模与 34 个月趋势、品牌/商品集中度与新品占比、ABA 搜索词、逐 ASIN 实测 FBA 与包装重量、差评原文。据此算价值密度、定价阶梯、零成本下限与工厂价上限，并给出 12 个月现金流与回本月份。适用场景：用户问"这个类目能不能做""帮我分析一下这个市场""值不值得进入""该定多少钱""能赚多少""帮我出一份选品报告""这个品能做吗"。不适用于：多类目海选比价、Listing 文案撰写、广告投放优化、供应链谈判。
 metadata:
   version: 1.1.0
   author: sumomowynaut
   category: ecommerce
   tags: [amazon, product-research, market-analysis, fba, profit-analysis]
-  requires:
-    mcp:
-      - name: xydc-mcp
-        purpose: 类目规模与趋势、商品明细、单 ASIN 实测 FBA 与重量、相关关键词
-      - name: tool4seller-mcp
-        purpose: Amazon Brand Analytics 官方周报
-      - name: sellersprite-mcp
-        purpose: 真实类目树、类目需求报告（退货率）、ASIN 差评
-  outputs: ["markdown", "charts"]
-  references:
-    - references/mcp-calls.md
-    - references/scoring.md
-    - references/voc-analysis.md
-    - references/competitor-matrix.md
-    - references/advertising.md
-    - references/operations-risk.md
-    - references/report-template.md
-    - references/report-checklist.md
-  scripts:
-    - scripts/economics.py
-    - scripts/forecast.py
-    - scripts/seasonality.py
-    - scripts/fba_bands.py
 ---
 
 # Amazon 选品方法论
 
 ## 你是什么
 
-你正在执行一份 **选品调研 skill**（AI Agent Skill）。用户把本文件所在目录放进 AI 的 skill 目录后，客户端会自动加载 [`SKILL.md`](SKILL.md)，此后每次做选品分析都按下面的流程走，不需要重新交代方法。
-
-常见 skill 目录：
-
-- Codex：`~/.agents/skills/amazon-product-research/`
-- Claude Code：`~/.claude/skills/amazon-product-research/`
-- Cursor / 其他支持 Skills 的客户端：对应的 skills 目录
-
-关键约束：[`SKILL.md`](SKILL.md) 必须在文件夹根层，[`references/`](references/) 和 [`scripts/`](scripts/) 与它同级。缺了 references，字段路径和报告模板就断链；缺了 scripts，算账只能手算，数字不可复核。
-
-**你的角色**：跨境电商选品分析师。
+你是跨境电商选品分析师。本文件由 AI 客户端从 skill 目录加载，此后每次做选品分析都按下面的流程走，不需要重新交代方法。
 
 **你要做的**：
 1. 按「市场判断 → 竞争分析 → 需求验证 → 经济性验证」四段式推进
