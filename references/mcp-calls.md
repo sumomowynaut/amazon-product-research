@@ -1,6 +1,6 @@
 # MCP 调用清单：哪个功能取哪个字段
 
-本文档把每一步要调用的**具体工具、参数、字段路径**写死，照着做就行。
+本文档列出当前工作流常用的工具、参数和字段路径。不同服务版本可能存在差异，调用前请以实际工具说明为准。
 
 > 工具名以实测环境为准（`xydc-mcp__*` / `tool4seller-mcp__*` / `sellersprite-mcp__*`）。换了服务商，按"取什么字段"这一列去找对应能力即可。
 
@@ -56,7 +56,7 @@ search_market_insight_categories(
 | `siblingList[]` | 同级类目 | 结构对比 |
 | `path[]` | 上级路径 | 结构对比 |
 
-**坑**：`salesTrend` **只有销量，没有销售额**。要价格趋势只能标 `missing`。
+**数据范围**：`salesTrend` 当前提供销量趋势，不包含销售额趋势。缺少历史销售额时，在报告中注明该数据缺口。
 
 ---
 
@@ -86,11 +86,11 @@ search_products(
 | `fulfillmentType` | FBA/FBM | 配送结构 |
 | `internalCategoryTree` | **真实亚马逊类目节点** | 交叉验证 |
 
-**必做**：算样本覆盖率 = `sum(sales.value) / 类目月销量`。低于 80% 要在报告里标注。
+建议计算样本覆盖率 = `sum(sales.value) / 类目月销量`，并在报告中标注；覆盖率低于 80% 时说明其对代表性的影响。
 
 ---
 
-## 3. 逐 ASIN 实测 FBA（不可跳过）
+## 3. 单 ASIN FBA 费用和包装信息
 
 ```python
 get_asin_info(asins=["<asin1>", "<asin2>", ...], country="US")
@@ -100,8 +100,8 @@ get_asin_info(asins=["<asin1>", "<asin2>", ...], country="US")
 
 | 字段 | 含义 | 注意 |
 |---|---|---|
-| `fbaFee` | **FBA 费用** | 核心，不可估算 |
-| `weight.package` | 包装重量，如 `"70 g"` | **取 package 不是 product** |
+| `fbaFee` | **FBA 费用** | 优先使用对应 ASIN 的费用数据；无法取得时注明估算口径 |
+| `weight.package` | 包装重量，如 `"70 g"` | 使用 package 层级，不使用 product 重量 |
 | `size.package` | 包装尺寸，如 `"10.1 x 8.7 x 2.0 cm"` | 算体积重用 |
 | `price` | 售价 | 可能为空，空了用 `priceDistribution.value` |
 | `referralFeeRatio` | **佣金率** | 珠宝是 0.2，别默认 0.15 |
@@ -139,7 +139,7 @@ find_keyword_opportunities(
 )
 ```
 
-若当前服务没有此工具，使用用户提供的种子词或手工导出的关键词表，再调用相关词扩展。不要把需要显式传入 `searchTerms[]` 的 ABA 查询接口写成全站词库枚举接口。
+若当前服务没有此工具，可从用户提供的种子词或手工导出的关键词表开始，再调用相关词扩展。`query_aba_search_terms` 需要传入已知搜索词，适用于查询和交叉核对，不用于枚举全站关键词。
 
 ### 4.2 种子词扩展
 
@@ -166,7 +166,7 @@ find_related_keywords(
 | `organicRotationRate.value` | 自然位滚动率（>1.5 = 位置能抢） |
 | `searchTermZh` | 中文译名 |
 
-**必做**：按 `weeklySearchVolume` 降序取前 10–15，别只看主词。
+可按 `weeklySearchVolume` 降序查看前 10–15 个相关词，并检查它们与目标产品的相关性。
 
 ---
 
@@ -193,7 +193,7 @@ query_aba_search_terms(
 
 `items[].recentTrend.points[]` 是近 13 周，可算趋势。
 
-**⚠️ 口径警告**：同一周同一词，西柚和 Tool4Seller 的搜索量不同（实测差 6%）。**全文只能用一个**，表下注明是哪家。
+**口径说明**：不同工具对同一周、同一关键词的搜索量估值可能不同（样本中曾观察到约 6% 差异）。为保持可比性，选择一个主来源，并在表下注明工具和周次；若并列展示多个来源，分开标注，不直接计算倍数。
 
 ---
 
@@ -235,7 +235,7 @@ category_stats_list(
 6. 真实类目树      → 可选
 ```
 
-**限流**：连续调用同一服务建议间隔 ≥2.5 秒，否则容易 429。批量取 ASIN 详情时一次传 20 个，别一个个调。
+**调用频率**：连续调用同一服务时可适当间隔，降低遇到限流的概率。批量取 ASIN 详情时可按服务限制分批处理。
 
 **落盘**：每一步的原始返回都存成 JSON（`raw/` 目录），后面所有计算都从 JSON 重算，方便校验和复现。
 

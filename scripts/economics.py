@@ -116,11 +116,11 @@ def main():
     else:
         if floor > a.price * 3 or floor <= 0:
             print(f"警告：零成本下限 ${floor:.2f} 异常，检查输入")
-        print(f"零成本下限（工厂白送才成立的最低价）: ${floor:.2f}")
+        print(f"零成本下限（采购成本按 $0 估算时达到目标净利率的最低售价）: ${floor:.2f}")
         print(f"  -> 当前售价 ${a.price:.2f} "
-              f"{'过线' if a.price >= floor else '未过线，这个价位做不了'}")
+              f"{'达到下限' if a.price >= floor else '低于下限；当前假设下未达目标净利率'}")
     if cap <= 0:
-        print(f"工厂价上限为负（${cap:.2f}）——这个价位无论采购多便宜都做不到目标净利")
+        print(f"工厂价上限为负（${cap:.2f}）；当前售价和费用假设下，即使采购成本为零也未达目标净利率")
     else:
         print(f"工厂价上限（{a.target:.0%} 净利下）: ${cap:.2f}  "
               f"净利 ${net:.2f}  净利率 {mg:.1%}")
@@ -134,7 +134,7 @@ def main():
         m, n = margin(px, a.fba, kg, c, a.ad, a.ret, a.referral, a.duty)
         print(f"{px:>9.2f}{c:>12.2f}{c/px:>8.0%}{n:>9.2f}{m:>7.1%}")
 
-    print("\n提示：工厂价上限低于该品类合理制造成本 => 这个价位不成立。")
+    print("\n提示：若工厂价上限低于可获得的报价，可重新评估售价、规格或成本假设。")
 
 
 if __name__ == "__main__":
