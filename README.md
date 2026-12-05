@@ -3,23 +3,35 @@
 Amazon 选品调研流程：从类目筛选到出完整市场调研报告。
 用「零成本下限」和「工厂价上限」两个硬测算，判断一个品能不能做、该卖多少钱。
 
-> **免责声明**：本方法论是分析框架，不是投资建议。所有费率均为示例默认值，经验规律来自饰品品类的实测，其他品类请自行验证。据此做出的商业决策风险自负。
+## 项目简介
+
+基于 **西柚（xydc-mcp）**、**Tool4Seller**、**卖家精灵（sellersprite-mcp）** 三个 MCP 服务，配套 4 个本地算账脚本，覆盖选品调研全流程。
+
+| 能力 | 产出 |
+|---|---|
+| 类目筛选 | 两级漏斗，从多个候选砍到 3–5 个 |
+| 成本测算 | 零成本下限 / 工厂价上限 / 定价阶梯 |
+| 竞争格局 | CR3/5/10、品牌份额、评论墙、价格带、竞品矩阵 |
+| 进入性 | 新品来源拆分（新品牌 vs 老品牌扩品） |
+| 需求端 | ABA 关键词排序、趋势方向、流量集中度 |
+| 季节性 | 12 个月中心移动平均去趋势 |
+| 合规 | T0–T3 文案宣称分档 |
+| VOC | 差评按维度归类 |
+| 财务 | 12 个月预测 + 三项对账 + 回本周期 |
+| 运营 | 广告结构、库存补货、专利检索清单 |
 
 ## 安装
 
 ```bash
-# 作为 Codex / Claude Code skill 安装
 git clone https://github.com/sumomowynaut/amazon-product-research.git \
   ~/.agents/skills/amazon-product-research
 ```
 
 ## 依赖的 MCP 服务
 
-本方法论基于三个 MCP 服务写成。没有它们也能用——把数据手工导出成 CSV/JSON，按 `references/mcp-calls.md` 的字段路径对应即可。
-
 | 服务 | 提供什么 | 关键工具 |
 |---|---|---|
-| **西柚** `xydc-mcp` | 类目规模与趋势、商品明细、**单 ASIN 实测 FBA 与重量**、相关关键词 | `search_market_insight_categories`<br>`search_products`<br>`get_asin_info`<br>`find_related_keywords` |
+| **西柚** `xydc-mcp` | 类目规模与趋势、商品明细、**单 ASIN 实测 FBA 与重量**、相关关键词 | `search_market_insight_categories`<br>`search_products`<br>`get_asin_info`<br>`find_related_keywords`<br>`get_asin_keywords` |
 | **Tool4Seller** | Amazon Brand Analytics 官方周报 | `query_aba_search_terms` |
 | **卖家精灵** `sellersprite-mcp` | 真实类目树、类目需求报告（退货率）、**ASIN 差评** | `category_stats_list`<br>`category_demand_report`<br>`asin_review_list` |
 
@@ -29,18 +41,7 @@ git clone https://github.com/sumomowynaut/amazon-product-research.git \
 - ASIN 差评原文 → 只有卖家精灵 `asin_review_list`，缺了做不了 VOC
 - 真实类目树 → 只有卖家精灵，缺了分不清自建细分与真实节点
 
-## 能力
-
-- **类目筛选**：两级漏斗（硬条件 + 价值密度），从多个候选砍到 3–5 个
-- **成本测算**：零成本下限 / 工厂价上限 / 定价阶梯
-- **竞争格局**：CR3/5/10、品牌份额、评论墙、价格带、竞品矩阵
-- **进入性**：新品来源拆分（新品牌 vs 老品牌扩品）
-- **需求端**：ABA 关键词排序、趋势方向、流量集中度
-- **季节性**：12 个月中心移动平均去趋势
-- **合规**：T0–T3 文案宣称分档
-- **VOC**：差评按维度归类
-- **财务**：12 个月预测 + 三项对账 + 回本周期
-- **运营**：广告结构、库存补货、专利检索清单
+没有这些服务也能用——把数据手工导出成 CSV/JSON，按 `references/mcp-calls.md` 的字段路径对应即可。
 
 ## 快速开始
 
@@ -77,7 +78,7 @@ python scripts/forecast.py \
 python scripts/seasonality.py monthly-sales.csv
 ```
 
-CSV 两列：`month,sales`，month 形如 `2024-01`。脚本会同时输出去趋势和未去趋势两种结果，结论不同会警告。
+CSV 两列：`month,sales`，month 形如 `2024-01`。脚本同时输出去趋势和未去趋势两种结果，结论不同会警告。
 
 ### 4. FBA 费用分档
 
@@ -131,7 +132,7 @@ amazon-product-research/
 | $50–100/kg | 50% |
 | $100–300/kg | 67% |
 
-同样卖 $16：70g 手链（$241/kg）过线，1.8kg 收纳盒（$9/kg）差 $6.8。**密度差 26 倍，结论就反过来。**
+同样卖 $16：70g 手链（$241/kg）过线，1.8kg 收纳盒（$9/kg）差 $6.8。密度差 26 倍，结论就反过来。
 
 ### 季节性必须去趋势
 
@@ -149,7 +150,7 @@ amazon-product-research/
 
 ## 已知局限
 
-- 经验阈值（如价值密度分档）来自**饰品品类**实测，其他品类需验证
+- 经验阈值（如价值密度分档）来自饰品品类实测，其他品类需验证
 - 退货率需要类目需求报告支持，深层细分节点可能无数据
 - 专利检索只提供检查清单，不代替专业法律意见
 
