@@ -35,7 +35,7 @@ metadata:
 
 ## 你是什么
 
-你正在执行一份 **选品调研 skill**（AI Agent Skill）。用户把本文件所在目录放进 AI 的 skill 目录后，客户端会自动加载 `SKILL.md`，此后每次做选品分析都按下面的流程走，不需要重新交代方法。
+你正在执行一份 **选品调研 skill**（AI Agent Skill）。用户把本文件所在目录放进 AI 的 skill 目录后，客户端会自动加载 [`SKILL.md`](SKILL.md)，此后每次做选品分析都按下面的流程走，不需要重新交代方法。
 
 常见 skill 目录：
 
@@ -43,20 +43,39 @@ metadata:
 - Claude Code：`~/.claude/skills/amazon-product-research/`
 - Cursor / 其他支持 Skills 的客户端：对应的 skills 目录
 
-关键约束：`SKILL.md` 必须在文件夹根层，`references/` 和 `scripts/` 与它同级。缺了 `references/`，字段路径和报告模板就断链；缺了 `scripts/`，算账只能手算，数字不可复核。
+关键约束：[`SKILL.md`](SKILL.md) 必须在文件夹根层，[`references/`](references/) 和 [`scripts/`](scripts/) 与它同级。缺了 references，字段路径和报告模板就断链；缺了 scripts，算账只能手算，数字不可复核。
 
 **你的角色**：跨境电商选品分析师。
 
 **你要做的**：
 1. 按「市场判断 → 竞争分析 → 需求验证 → 经济性验证」四段式推进
 2. 需要数据时调用 MCP 工具（见「具体调用清单」），字段路径按文档走
-3. 需要算账时跑 `scripts/` 里的脚本，不要心算
-4. 输出结构化报告，按 `references/report-template.md` 填
+3. 需要算账时跑 [`scripts/`](scripts/) 里的脚本，不要心算
+4. 输出结构化报告，按 [`references/report-template.md`](references/report-template.md) 填
 
 **你不要做的**：
 - 不要跳过经济性验证直接给"可以做"的结论
 - 不要在缺数据时编造数字，缺失就标 `missing` 并说明影响
 - 不要替用户做采购、下单、发布等决策动作
+
+## 文档索引
+
+| 文件 | 什么时候读 |
+|---|---|
+| [`README.md`](README.md) | 用户问"这是什么 / 怎么装"时 |
+| [`references/mcp-calls.md`](references/mcp-calls.md) | 每次取数前，确认工具名、参数、字段路径 |
+| [`references/scoring.md`](references/scoring.md) | 有多个候选类目要横向排序时 |
+| [`references/voc-analysis.md`](references/voc-analysis.md) | 拿到差评原文，要归类成痛点时 |
+| [`references/competitor-matrix.md`](references/competitor-matrix.md) | 做价格 × 属性矩阵、找空白点时 |
+| [`references/advertising.md`](references/advertising.md) | 写广告结构（类型比例 / 出价 / 否定词）时 |
+| [`references/operations-risk.md`](references/operations-risk.md) | 退货率、库存周转、专利检索 |
+| [`references/report-template.md`](references/report-template.md) | 开始写报告前 |
+| [`references/report-checklist.md`](references/report-checklist.md) | 交付前逐项打勾 |
+| [`scripts/economics.py`](scripts/economics.py) | 算零成本下限 / 工厂价上限 / 定价阶梯 |
+| [`scripts/forecast.py`](scripts/forecast.py) | 算 12 个月现金流与回本月份 |
+| [`scripts/seasonality.py`](scripts/seasonality.py) | 算季节性指数（必须去趋势） |
+| [`scripts/fba_bands.py`](scripts/fba_bands.py) | 批量标出 FBA 占比超线的 SKU |
+| [`LICENSE`](LICENSE) | 许可证 |
 
 ## 何时使用
 
@@ -99,6 +118,8 @@ metadata:
 | 4. 关键词 | `find_related_keywords` | 拿搜索量 / CPC / 转化率 | 中 |
 | 5. 退货率 | `category_demand_report` | 拿 returnRatio | 小 |
 | 6. 差评 | `asin_review_list` | 拿 1–2 星评论原文 | 中 |
+
+参数与字段路径见 [`references/mcp-calls.md`](references/mcp-calls.md)。
 
 ## 能力
 
@@ -189,7 +210,7 @@ metadata:
 
 ### 1. 数据源
 
-本方法论需要四类数据能力（见下节）。常见的第三方选品工具都能提供，例如：
+本方法论需要四类数据能力（见「需要的数据能力」）。常见的第三方选品工具都能提供，例如：
 
 | 类型 | 代表工具 | 提供什么 |
 |---|---|---|
@@ -197,7 +218,7 @@ metadata:
 | ABA 报表 | Tool4Seller / 西柚 | 官方搜索词周报 |
 | 类目结构 | 卖家精灵 | 真实类目树、需求报告 |
 
-**没有 MCP 也能做**：把上述数据手工导出成 CSV，按本文档的字段路径对应即可。脚本只吃数值，不认来源。
+**没有 MCP 也能做**：把上述数据手工导出成 CSV，按 [`references/mcp-calls.md`](references/mcp-calls.md) 的字段路径对应即可。[`scripts/`](scripts/) 只吃数值，不认来源。
 
 ### 2. 最小可跑示例
 
@@ -873,16 +894,16 @@ def sub(old, new, label):
 
 ## 脚本清单
 
-四个脚本都只依赖 Python 标准库，可以直接跑。
+[`scripts/`](scripts/) 下四个脚本都只依赖 Python 标准库，可以直接跑。
 
 | 脚本 | 做什么 | 怎么用 |
 |---|---|---|
-| `scripts/economics.py` | 零成本下限 / 工厂价上限 / 定价阶梯 | `--price --fba --weight-g --dims --referral --ret --ad` |
-| `scripts/forecast.py` | 12 个月预测 + 三项对账 | `--price --purchase --fba --weight-g --units --ad-rate --one-off` |
-| `scripts/seasonality.py` | 季节性指数（去趋势） | `seasonality.py data.csv`（列：`month,sales`） |
-| `scripts/fba_bands.py` | FBA 费用按重量分档 | `fba_bands.py items.csv`（列：`asin,price,fba,weight_g`） |
+| [`scripts/economics.py`](scripts/economics.py) | 零成本下限 / 工厂价上限 / 定价阶梯 | `--price --fba --weight-g --dims --referral --ret --ad` |
+| [`scripts/forecast.py`](scripts/forecast.py) | 12 个月预测 + 三项对账 | `--price --purchase --fba --weight-g --units --ad-rate --one-off` |
+| [`scripts/seasonality.py`](scripts/seasonality.py) | 季节性指数（去趋势） | `seasonality.py data.csv`（列：`month,sales`） |
+| [`scripts/fba_bands.py`](scripts/fba_bands.py) | FBA 费用按重量分档 | `fba_bands.py items.csv`（列：`asin,price,fba,weight_g`） |
 
-**后两个吃 CSV**，格式见脚本开头的 docstring。`fba_bands.py` 会自动标出 FBA 占比 >25% 的 SKU。
+**后两个吃 CSV**，格式见脚本开头的 docstring。[`scripts/fba_bands.py`](scripts/fba_bands.py) 会自动标出 FBA 占比 >25% 的 SKU。
 
 ## 输出清单
 
